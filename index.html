@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>Diş hekimi oyunu</title>
+<meta name="claude:search" content="Türkçe 3D diş hekimliği oyunu. Oyuncu üç hastayı muayene eder; doğru aleti seçip diş taşı temizliği, çürük tedavisi, dolgu ve implant yapar, her adımda kısa bilgi öğrenir. Ayrıca dişin katmanlarını gösteren bir 3D kesit vardır. Turkuaz klinik, büyük bir 3D ağız modeli. Dentist simulator, educational game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light;--bg:#0b8a94;--deep:#075e68;--ink:#0c3238;--paper:#fff;--sun:#ffd23f;--gum:#e2566c;--soft:#e3f5f5}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 "Baloo 2",system-ui,sans-serif;overflow:hidden}
+h1,h2,p{margin:0}h1{font-size:clamp(34px,10vw,52px);font-weight:800;line-height:1.05}h2{font-size:21px;font-weight:800;line-height:1.15}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;border-radius:14px;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+[hidden]{display:none!important}
+.go{background:var(--sun);font-weight:800;padding:8px 22px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#app{height:100%;display:flex;flex-direction:column;max-width:900px;margin:auto}
+#top{display:flex;gap:10px;align-items:center;padding:10px 12px;color:#fff;min-height:68px}
+#top svg{width:50px;height:50px;flex:none}
+#who{flex:1}#who b{display:block;font-size:17px;line-height:1.2}
+.bar{height:10px;border-radius:9px;background:var(--deep);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;width:100%;background:var(--sun);transition:width .3s}
+#top button{background:var(--deep);padding:0 12px;font-size:14px;font-weight:700}
+#view{flex:1;background:radial-gradient(circle at 40% 30%,#4fc3c866,#0000 60%),linear-gradient(#ffffff17 2px,#0000 2px) 0 0/64px 64px,linear-gradient(90deg,#ffffff17 2px,#0000 2px) 0 0/64px 64px;position:relative;overflow:hidden;touch-action:none}
+#view canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#ring{position:absolute;left:0;top:0;width:84px;height:84px;margin:-42px;border-radius:50%;pointer-events:none;
+background:conic-gradient(var(--sun) calc(var(--p)*1%),#ffffff66 0);-webkit-mask:radial-gradient(circle,#0000 33px,#000 34px);mask:radial-gradient(circle,#0000 33px,#000 34px)}
+#gauge{position:absolute;left:16px;right:16px;top:8px;color:#fff;font-weight:700;font-size:14px;pointer-events:none}
+#gauge div{position:relative;height:16px;border-radius:9px;background:var(--deep);overflow:hidden}
+#gauge i{position:absolute;inset:0 auto 0 0;background:#fff}#gauge u{position:absolute;top:0;bottom:0;background:#3ddc97}
+#toast{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:7px 14px;border-radius:12px;font-size:15px;width:max-content;max-width:92%;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+</style>
+<div id="app">
+<header id="top"><span id="face"></span><div id="who"><b id="name">Diş kliniği</b><span id="sub" style="font-size:14px">Hazırlanıyor</span><div class="bar" id="cbar"><i id="comfort"></i></div></div>
+<button id="snd" aria-pressed="true">Ses açık</button><button id="home">Çıkış</button></header>
+<main id="view"><div id="gauge" hidden><span id="glab"></span><div><u id="gz"></u><i id="gi"></i></div></div><div id="ring" hidden></div><div id="toast" role="status"></div></main>
+<style>
+#panel{background:var(--paper);border-radius:24px 24px 0 0;padding:14px 14px max(14px,env(safe-area-inset-bottom));max-height:62%;overflow:auto}
+#panel p{margin:4px 0 10px}
+#tray{display:grid;grid-template-columns:repeat(auto-fit,minmax(50px,1fr));gap:6px}
+#tray button{background:var(--soft);padding:6px 0 4px;font-size:13px;font-weight:700;line-height:1.1}
+#tray button.on{background:var(--sun)}
+#tray svg{display:block;margin:0 auto 2px;width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.list{display:grid;gap:8px;margin-top:8px}
+.list button{display:flex;gap:12px;align-items:center;text-align:left;background:var(--soft);padding:8px 12px;font-weight:700;width:100%}
+.list button svg{width:46px;height:46px;flex:none}.list small{display:block;font-weight:500;font-size:14px;line-height:1.25}
+.list span:not(.sw){flex:1}.list em{flex:none;margin-left:auto;font-style:normal;font-size:16px;white-space:nowrap;color:#b07a00}
+.list button.ok{background:#bff0d8}.list button.no{background:#ffd3d3}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{background:var(--soft);padding:4px 14px;font-weight:700}.chips .on{background:var(--sun)}
+.sw{width:34px;height:42px;border-radius:12px 12px 16px 16px;border:2px solid #0c323855;flex:none}
+.note{font-size:13px;color:#46686d}
+</style>
+<section id="panel" aria-live="polite"><h1>Diş hekimi oyunu</h1><p id="load">3D klinik yükleniyor…</p></section>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),T=window.THREE;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let store={};try{store=JSON.parse(localStorage.getItem('dis-yildiz')||'{}')||{}}catch(e){}
+
+/* ---------- alet simgeleri ve adları ---------- */
+const TOOLS={
+ ayna:['Ayna','<circle cx="11" cy="11" r="7"/><path d="M16 16l12 12"/>'],
+ kazi:['Kazıyıcı','<path d="M5 9c2-6 9-5 8 1l15 18"/>'],
+ firca:['Fırça','<path d="M5 5h9v6H5zM7 11v4h5v-4M10 15l17 13"/>'],
+ igne:['Anestezi','<path d="M4 28l7-7M9 16l7 7 9-9-7-7zM21 11l6-6M24 3l5 5"/>'],
+ frez:['Frez','<path d="M6 27v-7M3 14h7v6H3zM10 16l18-9"/>'],
+ bond:['Bond','<path d="M16 4c6 8 9 12 9 16a9 9 0 0 1-18 0c0-4 3-8 9-16z"/>'],
+ ortu:['Örtücü','<path d="M7 8c3-4 6-1 9-1s6-3 9 1c3 5-1 9-2 14-1 6-4 6-5 1l-2-6-2 6c-1 5-4 5-5-1C8 17 4 13 7 8zM10 11h12"/>'],
+ dolgu:['Dolgu','<path d="M5 27l5-5M9 17l6 6 12-12-6-6z"/><path d="M4 30h9"/>'],
+ isik:['Işık','<path d="M12 12l16 16M12 12l-4 4-5-5 8-8 5 5zM3 18v4M18 3h4M2 2l2 2"/>'],
+ impl:['İmplant','<path d="M10 4h12v5H10zM12 9v16l4 4 4-4V9M10 14l12 3M10 20l12 3"/>'],
+ kron:['Kron','<path d="M6 25V13c0-7 5-6 10-4 5-2 10-3 10 4v12z"/>']};
+const ico=t=>'<svg viewBox="0 0 32 32" aria-hidden="true">'+TOOLS[t][1]+'</svg>';
+
+/* ---------- hasta yüzleri ---------- */
+function face(p,m){
+ const mouth=m>70?'M20 41q10 9 20 0':m>40?'M22 43h16':'M21 46q9-8 18 0';
+ return `<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="29" fill="#ffd23f"/><path d="${p.back}" fill="${p.hair}"/><circle cx="30" cy="33" r="19" fill="${p.skin}"/><path d="${p.front}" fill="${p.hair}"/><circle cx="23" cy="32" r="2.4"/><circle cx="37" cy="32" r="2.4"/>${p.glass?'<g fill="none" stroke="#7a3b52" stroke-width="2"><circle cx="23" cy="32" r="6"/><circle cx="37" cy="32" r="6"/><path d="M29 32h2"/></g>':''}<path d="${mouth}" fill="none" stroke="#8c2f3d" stroke-width="3" stroke-linecap="round"/></svg>`}
+
+/* ---------- vakalar ---------- */
+const P=[
+{id:'elif',name:'Elif, 9 yaşında',say:'“Dişlerim sararmış, fırçalarken de acele ediyorum.”',tint:0xfffaf0,skin:'#f6cda6',hair:'#5b3320',back:'M8 40C2 10 58 10 52 40l-4 8H12z',front:'M12 28C14 8 46 8 48 28 38 24 32 20 30 16 27 21 20 26 12 28z',
+ tools:['ayna','kazi','firca','ortu','isik'],
+ steps:[
+ {tool:'ayna',type:'find',n:3,cam:'front',t:'Önce muayene',d:'Üzerinde sarı birikinti olan 3 dişi bul ve dokun.',i:'Bakteri plağı yumuşaktır, fırçayla çıkar. Temizlenmezse tükürükteki minerallerle sertleşip diş taşına döner.'},
+ {tool:'kazi',type:'rub',cam:'front',t:'Diş taşlarını sök',d:'Sert birikintileri ovalayarak kaldır.',i:'Diş taşı evde fırçalayarak çıkmaz. Hekim onu el aletiyle ya da ultrasonik cihazla dişe zarar vermeden ayırır.'},
+ {tool:'firca',type:'shine',cam:'front',t:'Dişleri parlat',d:'Ön dişlerin üzerinde gezinip sarılığı gider.',i:'Pürüzsüz yüzeye plak daha zor tutunur. Evde günde iki kez, ikişer dakika, florürlü macunla fırçalamak gerekir.'},
+ {tool:'ortu',type:'hold',mode:'full',sec:2,cam:'R',t:'Azı dişini koru',d:'Çiğneme yüzeyindeki oluklara koruyucu sür. Basılı tut.',i:'Fissür örtücü, fırçanın giremediği derin olukları kapatır. Genelde 6 yaş civarında süren büyük azılara yapılır.'},
+ {tool:'isik',type:'hold',mode:'cont',sec:3,cam:'R',t:'Örtücüyü sertleştir',d:'Işığı hiç kaldırmadan tut.',i:'Mavi ışık, sıvı reçineyi saniyeler içinde sertleştirir. Süre kesilirse malzeme tam sertleşmeyebilir.'}],
+ q:['Diş taşı nasıl temizlenir?',['Daha sert fırçalayarak','Diş hekiminde özel aletlerle','Limon ve karbonatla'],1,'Sert fırçalama ve limon mineye zarar verir.']},
+{id:'mert',name:'Mert, 24 yaşında',say:'“Soğuk su içince alt azı dişim sızlıyor.”',tint:0xfdf5e4,skin:'#dca577',hair:'#231c1c',back:'M12 32C8 8 52 8 48 32z',front:'M12 27C10 6 50 6 48 27l-5-7H17z',
+ tools:['ayna','igne','frez','bond','dolgu','isik'],
+ steps:[
+ {tool:'ayna',type:'find',n:1,cam:'top',t:'Sızlayan dişi bul',d:'Alt çenede koyu lekeli azı dişini bul ve dokun.',i:'Bakteriler şekeri aside çevirir, asit de mineyi eritir. Çürük dentine ulaşınca soğuk ve tatlı sızlatmaya başlar.'},
+ {tool:'igne',type:'hold',mode:'zone',sec:3.6,cam:'R',g:'Verilen doz',t:'Bölgeyi uyuştur',d:'Basılı tut, gösterge yeşile gelince bırak.',i:'Lokal anestezi, sinirin ağrı sinyalini geçici olarak durdurur. Yavaş verilmesi hastanın daha az rahatsız olmasını sağlar.'},
+ {tool:'frez',type:'hold',mode:'heat',sec:5,cam:'R',g:'Isı',t:'Çürüğü temizle',d:'Basılı tut. Isı dolmadan elini kaldır, soğusun, sonra sürdür.',i:'Frez çok hızlı döner ve ısınır. Su spreyi ve kısa molalar, dişin içindeki canlı pulpayı korur.'},
+ {tool:'bond',type:'hold',mode:'full',sec:1.8,cam:'R',t:'Yüzeyi hazırla',d:'Dolgunun tutunması için boşluğa yapıştırıcı sür.',i:'Asit yüzeyde gözle görülmeyen gözenekler açar. Bağlayıcı bu gözeneklere girer ve dolguyu dişe kilitler.'},
+ {tool:'dolgu',type:'hold',mode:'full',sec:3,cam:'R',t:'Boşluğu doldur',d:'Diş rengindeki kompoziti yerleştir. Basılı tut.',i:'Kompozit, genelde en fazla 2 mm kalınlığında tabakalar hâlinde konur. Böylece ışık her tabakanın dibine ulaşır.'},
+ {tool:'isik',type:'hold',mode:'cont',sec:3,cam:'R',t:'Dolguyu sertleştir',d:'Işığı hiç kaldırmadan tut.',i:'Son aşamada hekim ısırma kâğıdıyla yüksekliği kontrol eder ve dolguyu cilalar.'}],
+ q:['Frezle çalışırken neden su kullanılır?',['Dişi beyazlatmak için','Isıyı düşürüp pulpayı korumak için','Dolguyu yapıştırmak için'],1,'Aşırı ısı, dişin içindeki sinir ve damarlara zarar verebilir.']},
+{id:'ayse',name:'Ayşe, 61 yaşında',say:'“Alt azı dişimi yıllar önce kaybettim, o tarafta çiğneyemiyorum.”',tint:0xf0e0b8,skin:'#f0c39c',hair:'#d9d9e2',glass:1,back:'M9 36C4 6 56 6 51 36z',front:'M12 28C12 8 48 8 48 28 42 18 34 17 30 17S18 18 12 28z',
+ tools:['ayna','igne','frez','impl','kron'],
+ steps:[
+ {tool:'ayna',type:'find',n:1,cam:'top',gap:1,t:'Eksik dişi bul',d:'Alt çenede boş kalan yeri bul ve dokun.',i:'Eksik dişin yeri boş kalınca komşu dişler oraya devrilebilir ve çene kemiği zamanla erir.'},
+ {tool:'igne',type:'hold',mode:'zone',sec:3.2,cam:'Lf',g:'Verilen doz',t:'Bölgeyi uyuştur',d:'Basılı tut, gösterge yeşile gelince bırak.',i:'İmplant çoğu zaman lokal anesteziyle yapılır. Öncesinde röntgen ya da tomografiyle kemik ölçülür.'},
+ {tool:'frez',type:'hold',mode:'heat',sec:5,cam:'Lf',g:'Isı',t:'Kemikte yuva aç',d:'Basılı tut. Isı dolmadan elini kaldır, soğusun, sonra sürdür.',i:'Kemik ısıya duyarlıdır. Yuva düşük devirde, serum soğutmasıyla ve gitgide kalınlaşan uçlarla açılır.'},
+ {tool:'impl',type:'hold',mode:'zone',sec:4,cam:'Lf',g:'Sıkma kuvveti',t:'İmplantı yerleştir',d:'Titanyum vidayı çevir, kuvvet yeşile gelince bırak.',i:'Kemik titanyuma kaynaşır, buna osseointegrasyon denir. Genelde birkaç ay sürer. Oyunda o süreyi atlıyoruz.'},
+ {type:'shade',cam:'Lf',t:'Kron rengini seç',d:'Komşu dişlere en çok benzeyen renk hangisi?',i:'Renk, doğal ışıkta bir renk skalasıyla seçilir. En beyaz kron değil, komşusuna uyan kron doğal durur.'},
+ {tool:'kron',type:'hold',mode:'full',sec:2.4,cam:'Lf',t:'Kronu tak',d:'Yeni dişi implantın üzerine oturt. Basılı tut.',i:'İmplant çürümez ama çevresindeki diş eti iltihaplanabilir. Fırça, arayüz temizliği ve düzenli kontrol yine şarttır.'}],
+ q:['İmplantın kemiğe kaynaşmasına ne denir?',['Osseointegrasyon','Fissür örtücü','Diş taşı'],0,'Sözcük, Latince “kemik” ve “bütünleşme” köklerinden gelir.']}];
+
+/* ---------- ses ---------- */
+let AC,hum,sound=true;
+function audio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}}
+function beep(f,d=.12,type='sine',v=.12){if(!AC||!sound)return;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}
+function buzz(on,f=300){if(hum){hum.stop();hum=null}if(on&&AC&&sound){hum=AC.createOscillator();const g=AC.createGain();hum.type='triangle';hum.frequency.value=f;g.gain.value=.035;hum.connect(g).connect(AC.destination);hum.start()}}
+const good=()=>{beep(660);setTimeout(()=>beep(880,.2),110)},bad=()=>beep(170,.25,'square',.06);
+
+let gl;try{gl=new T.WebGLRenderer({antialias:true,alpha:true})}catch(e){}
+if(!gl)$('load').textContent='3D görüntü açılamadı. Sayfayı yenile ya da güncel bir tarayıcıda dene.';
+else{
+/* ---------- sahne ---------- */
+gl.setPixelRatio(Math.min(devicePixelRatio,2));gl.outputEncoding=T.sRGBEncoding;gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFSoftShadowMap;
+$('view').prepend(gl.domElement);
+const S=new T.Scene(),C=new T.PerspectiveCamera(36,1,.1,100),V=(x,y,z)=>new T.Vector3(x,y,z);
+S.add(new T.HemisphereLight(0xffffff,0xd98a94,.72));
+const key=new T.DirectionalLight(0xfff4e0,.62);key.position.set(-4,9,9);key.castShadow=true;key.shadow.mapSize.set(1024,1024);
+Object.assign(key.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:1,far:30});key.shadow.bias=-.002;key.shadow.radius=4;S.add(key);
+const mat=(c,s=30,o={})=>new T.MeshPhongMaterial({color:new T.Color(c).convertSRGBToLinear(),shininess:s,specular:s>50?0x555555:0x222222,...o});
+const lin=c=>new T.Color(c).convertSRGBToLinear();
+const mesh=(g,m,p)=>{const o=new T.Mesh(g,m);o.castShadow=o.receiveShadow=true;if(p)p.add(o);return o};
+const GUM=mat(0xe2566c,60),SPH=new T.SphereGeometry(1,24,16);
+
+/* diş biçimi: yuvarlatılmış küp, türüne göre yontulur */
+function toothGeo(w,h,d,k){
+ const g=new T.SphereGeometry(1,36,26),a=g.attributes.position,p=3.4;
+ for(let i=0;i<a.count;i++){
+  let x=a.getX(i),y=a.getY(i),z=a.getZ(i);
+  const n=Math.pow(Math.abs(x)**p+Math.abs(y)**p+Math.abs(z)**p,1/p);x/=n;y/=n;z/=n;
+  const up=(y+1)/2;let yy=y;
+  if(k<2){z*=1-.62*up;z+=.1*up;x*=.8+.2*up}
+  else if(k===2){z*=1-.45*up;x*=.82+.2*up-.3*up*up;if(y>0)yy+=y*.22*(1-Math.min(1,Math.abs(x)*1.6))}
+  else{x*=.84+.16*Math.sin(up*2.4);z*=.86+.14*Math.sin(up*2.4);
+   if(y>.4){const q=(y-.4)/.6,cx=k<5?Math.abs(z):Math.abs(x)*Math.abs(z)*1.7;yy+=q*(cx*.3-.2)}}
+  a.setXYZ(i,x*w/2,yy*h/2+h/2-.12,z*d/2)}
+ g.computeVertexNormals();return g}
+
+const W={0:[.54,.5,.56,.57,.57,.86,.8],1:[.66,.54,.58,.57,.56,.82,.76]},H=[.98,.92,1.02,.86,.82,.8,.74],D=[.36,.36,.5,.62,.66,.84,.8];
+const A=2.35,B=3.1,arch=a=>V(A*Math.sin(a),0,B*Math.cos(a)-1.2);
+function jaw(up){
+ const g=new T.Group(),teeth=[];
+ const pts=[];for(let i=-20;i<=20;i++)pts.push(arch(i/20*1.72));
+ const tube=mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),90,.5,16),GUM,g);tube.scale.y=1.05;tube.position.y=-.42;
+ for(const e of [-1,1]){const c=mesh(SPH,GUM,g);c.scale.set(.5,.52,.5);c.position.copy(arch(e*1.72)).setY(-.42)}
+ for(const s of [-1,1]){let len=0,a=0;
+  for(let k=0;k<7;k++){
+   const w=W[up][k],mid=len+w/2;let acc=len,p=arch(a);
+   while(acc<mid){a+=.004;const q=arch(a);acc+=q.distanceTo(p);p=q}
+   const c=arch(a),at=a;while(acc<len+w){a+=.004;const q=arch(a);acc+=q.distanceTo(p);p=q}len+=w;
+   const o=new T.Group();o.position.set(c.x*s,0,c.z);
+   o.rotation.y=Math.atan2(s*Math.sin(at)/A,Math.cos(at)/B);
+   const m=mesh(toothGeo(w*.98,H[k],D[k],k),mat(0xfffaf0,95),o);
+   const col=mesh(SPH,GUM,o);col.scale.set(w*.5,.2,D[k]*.62);col.position.y=-.02;
+   g.add(o);const t={o,m,k,s,up,w,h:H[k],d:D[k]};m.userData.t=t;teeth.push(t)}}
+ return{g,teeth}}
+const mouth=new T.Group();S.add(mouth);
+const lo=jaw(0),hi=jaw(1);
+lo.g.position.y=-1.25;mouth.add(lo.g);
+const hinge=new T.Group();hi.g.rotation.z=Math.PI;hi.g.position.set(0,0,1.7);hinge.position.set(0,.75,-1.7);hinge.add(hi.g);mouth.add(hinge);
+/* dil ve damak */
+{const g=new T.SphereGeometry(1,40,28),a=g.attributes.position;for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i);a.setXYZ(i,x*1.42*(1-.12*z),y*.42-(y>0?.16*Math.exp(-(x*x)*40):0),z*1.75)}g.computeVertexNormals();
+const t=mesh(g,mat(0xf28390,25),lo.g);t.position.set(0,-.32,-.2);
+const f=mesh(SPH,mat(0xb93a52,20),lo.g);f.scale.set(2.2,.3,2.7);f.position.set(0,-.72,-.7);
+const pal=mesh(new T.SphereGeometry(1,32,16,0,Math.PI*2,0,Math.PI/2),mat(0xd9566b,30,{side:T.DoubleSide}),hi.g);pal.scale.set(2.2,.9,2.75);pal.rotation.x=Math.PI;pal.position.set(0,-.35,-.8)}
+const all=[...lo.teeth,...hi.teeth],find=(up,k,s)=>all.find(t=>t.up===up&&t.k===k&&t.s===s);
+const R=find(0,5,1),G=find(0,5,-1);
+
+/* ---------- aletler ---------- */
+const steel=mat(0xc9d6da,120),white=mat(0xffffff,80),blue=mat(0x2f6fed,60);
+const tools={};
+const cyl=(r1,r2,h,y,m,g)=>{const o=mesh(new T.CylinderGeometry(r1,r2,h,18),m,g);o.position.y=y;return o};
+for(const k in TOOLS){
+ const g=new T.Group(),b=new T.Group();g.add(b);b.rotation.set(.75,0,-2.45);
+ if(k==='ayna'){const m=cyl(.3,.3,.05,0,steel,b);m.rotation.x=1.2;const r=cyl(.26,.26,.06,0,mat(0xbfefff,150),b);r.rotation.x=1.2;cyl(.045,.045,1.2,.8,steel,b);cyl(.1,.1,2,2.3,steel,b)}
+ else if(k==='kazi'){const h=mesh(new T.TorusGeometry(.2,.035,8,16,2.6),steel,b);h.position.set(.2,0,0);cyl(.05,.03,.7,.35,steel,b);cyl(.11,.11,2.2,1.8,blue,b)}
+ else if(k==='firca'){cyl(.15,.2,.28,.14,mat(0x7be0ff,30),b);cyl(.1,.1,.3,.42,steel,b);cyl(.16,.13,2.4,1.75,white,b)}
+ else if(k==='igne'){cyl(.012,.012,.7,.35,steel,b);cyl(.17,.12,1.3,1.35,mat(0x9fe8ff,120,{transparent:true,opacity:.75}),b);cyl(.05,.05,.9,2.4,steel,b);cyl(.24,.24,.06,2.85,steel,b)}
+ else if(k==='frez'){cyl(.05,.03,.3,.15,steel,b);cyl(.17,.17,.35,.45,steel,b);const n=cyl(.15,.12,2.4,1.5,white,b);n.rotation.z=.35;n.position.x=-.42}
+ else if(k==='impl'){cyl(.07,.07,.6,.6,steel,b);cyl(.2,.2,.3,1,blue,b);cyl(.14,.14,2,2,steel,b)}
+ else if(k==='isik'){cyl(.12,.12,.12,.06,new T.MeshBasicMaterial({color:0x3f8cff}),b);cyl(.11,.13,.8,.5,mat(0x20262e,80),b);cyl(.2,.2,2,1.9,white,b)}
+ else{cyl(.05,.03,.8,.4,k==='bond'?mat(0xffd23f):steel,b);cyl(.12,.12,2.2,1.9,k==='kron'?steel:mat(k==='ortu'?0xff8f5a:0x8a5cd6,60),b)}
+ g.traverse(o=>{o.castShadow=false;o.renderOrder=2});g.visible=false;S.add(g);tools[k]=g}
+const lamp=new T.PointLight(0x3f8cff,0,5);S.add(lamp);
+/* su damlaları */
+const drops=[];for(let i=0;i<26;i++){const d=new T.Mesh(SPH,new T.MeshBasicMaterial({color:0xc9f4ff}));d.scale.setScalar(.03);d.visible=false;S.add(d);drops.push({d,v:V(0,0,0),l:0})}
+
+/* ---------- diş kesiti ---------- */
+const cut=new T.Group();cut.visible=false;S.add(cut);const parts={};
+{const prof=(pts)=>pts.map(p=>new T.Vector2(p[0],p[1]));
+ const smooth=p=>new T.SplineCurve(prof(p)).getPoints(50).map(q=>new T.Vector2(Math.max(0,q.x),q.y));
+ const add=(k,c,p,z)=>{const pts=smooth(p),m=mat(c,40,{side:T.DoubleSide}),g=new T.Group();
+  const back=mesh(new T.LatheGeometry(pts,40,Math.PI/2,Math.PI),m,g);
+  const sh=new T.Shape([...pts,...pts.slice().reverse().map(q=>new T.Vector2(-q.x,q.y))]);
+  const f=mesh(new T.ShapeGeometry(sh),m,g);f.position.z=z;cut.add(g);parts[k]={m,g}};
+ add('sement',0xd9b36a,[[0,-2.6],[.22,-2.3],[.5,-1.3],[.76,-.1],[.7,.15],[0,.2]],.01);
+ add('mine',0xffffff,[[0,-.1],[.76,-.05],[1.02,.5],[1.08,1.1],[.9,1.62],[.5,1.72],[0,1.5]],.02);
+ add('dentin',0xf2cf86,[[0,-2.45],[.16,-2.25],[.42,-1.3],[.66,-.1],[.78,.5],[.76,1],[.5,1.26],[0,1.12]],.04);
+ add('pulpa',0xe0394f,[[0,-2.4],[.05,-2.2],[.1,-1.2],[.2,-.1],[.36,.4],[.36,.66],[.2,.72],[0,.62]],.06);
+ const box=(k,c,y,h)=>{const m=mat(c,30),g=new T.Group();for(const s of[-1,1]){const o=mesh(new T.BoxGeometry(1.1,h,1),m,g);o.position.set(s*1.3,y,-.5)}const o=mesh(new T.BoxGeometry(3.7,h,.5),m,g);o.position.set(0,y,-1.2);cut.add(g);parts[k]={m,g}};
+ box('kemik',0xe8d3b0,-1.75,2);box('eti',0xe2566c,-.45,.62)}
+const INFO={mine:['Mine','Vücudun en sert dokusudur. İçinde sinir yoktur ve kaybolunca kendini yeniden üretemez.'],dentin:['Dentin','Mineden yumuşaktır, ince kanalcıklarla doludur. Çürük buraya ulaşınca soğuk ve tatlı sızlatır.'],pulpa:['Pulpa','Sinir ve damarların bulunduğu canlı merkezdir. İltihaplanırsa kanal tedavisi gerekebilir.'],sement:['Sement','Kökü saran ince tabakadır. Dişin, çevresindeki liflerle kemiğe tutunmasını sağlar.'],eti:['Diş eti','Kökü ve kemiği korur. Kanaması çoğu zaman plak kaynaklı iltihabın ilk işaretidir.'],kemik:['Çene kemiği','Dişleri taşır. Diş kaybedilince o bölgede zamanla erir.']};
+
+/* ---------- kamera ---------- */
+const CAM={front:[0,-.1,1.2,0,.06,5.6,5.4],top:[0,-1,.6,0,.95,6.4,5.6],over:[0,-.1,.8,.25,.14,6.6,5.8],R:[0,0,0,.4,.85,3,3],Lf:[0,0,0,-.4,.85,3,3],cut:[0,-.4,0,.35,.08,4.4,5]};
+let view='over',cur={t:V(0,0,.8),y:.25,p:.14,W:7.4,H:6.6},ox=0,oy=0,lift=0,open=.3;
+const wp=(o)=>o.getWorldPosition(V(0,0,0));
+function camera(dt){
+ const c=CAM[view],e=calm?1:1-Math.exp(-dt*4);let tx=V(c[0],c[1],c[2]);
+ if(view==='R'||view==='Lf'){tx=wp((view==='R'?R:G).o);tx.y+=.45}
+ cur.t.lerp(tx,e);cur.y+=(c[3]+ox-cur.y)*e;cur.p+=(Math.max(-.5,Math.min(1.35,c[4]+oy))-cur.p)*e;cur.W+=(c[5]-cur.W)*e;cur.H+=(c[6]-cur.H)*e;
+ const tn=Math.tan(C.fov*Math.PI/360),d=Math.max(cur.W/2/(tn*C.aspect),cur.H/2/tn)+(view==='R'||view==='Lf'?.4:1.6);
+ C.position.set(cur.t.x+d*Math.sin(cur.y)*Math.cos(cur.p),cur.t.y+d*Math.sin(cur.p),cur.t.z+d*Math.cos(cur.y)*Math.cos(cur.p));C.lookAt(cur.t);
+ const L=view==='over'||view==='front'?0:9;lift+=(L-lift)*e;hinge.position.y=.75+lift;hinge.visible=lift<6;hinge.rotation.x=-open}
+const fit=()=>{const v=$('view'),w=v.clientWidth||1,h=v.clientHeight||1;gl.setSize(w,h,false);C.aspect=w/h;C.updateProjectionMatrix();gl.render(S,C)};
+const ro=new ResizeObserver(fit);ro.observe($('view'));fit();
+const scr=p=>{const q=p.clone().project(C),v=$('view');return[(q.x+1)/2*v.clientWidth,(1-q.y)/2*v.clientHeight]};
+
+/* ---------- oyun durumu ---------- */
+let pat=null,step=-1,st=null,tool=null,comfort=100,prog=0,heat=0,lock=0,busy=true,items=[],found=0,extra=[],fx={},ptr={on:0,x:0,y:0},drag=0,crown=0xead9b0;
+const say=(s)=>{const t=$('toast');t.textContent=s;t.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>t.classList.remove('on'),2600)};
+const mood=d=>{comfort=Math.max(0,Math.min(100,comfort+d));$('comfort').style.width=comfort+'%';$('face').innerHTML=face(pat,comfort)};
+const blob=(par,c,x,y,z,sx,sy,sz,sh=30,o)=>{const b=mesh(SPH,mat(c,sh,o),par);b.position.set(x,y,z);b.scale.set(sx,sy,sz);extra.push(b);return b};
+function reset(){
+ extra.forEach(o=>o.parent&&o.parent.remove(o));extra=[];fx={};items=[];
+ for(const t of all){t.m.visible=true;t.m.position.y=0;t.m.material.color.copy(lin(pat?pat.tint:0xfffaf0))}
+ if(!pat)return;
+ if(pat.id==='elif'){
+  fx.dirty=[find(0,1,-1),find(1,0,1),find(0,2,1)];
+  fx.dirty.forEach((t,n)=>{for(let i=0;i<4;i++)items.push({o:blob(t.o,[0xc99a2e,0xb98722][i%2],(i-1.5)*t.w*.2,.24+((i*7+n)%3)*.07,t.d*.44,.1,.09,.07),v:1})});
+  fx.front=all.filter(t=>t.k<3);fx.front.forEach(t=>t.m.material.color.copy(lin(0xf3dc92)));
+  fx.seal=blob(R.o,0xffffff,0,R.h-.2,0,.001,.001,.001,120)}
+ if(pat.id==='mert'){
+  const y=R.h-.2;
+  fx.hole=blob(R.o,0xd8b16a,0,y-.03,0,.27,.07,.27);fx.hole.visible=false;
+  fx.decay=[blob(R.o,0x3b2014,0,y,0,.24,.09,.22),blob(R.o,0x57301a,.16,y+.02,.12,.13,.08,.12),blob(R.o,0x4a2817,-.15,y+.02,-.1,.14,.08,.12)];
+  fx.fill=blob(R.o,0xfffdf6,0,y,0,.001,.001,.001,110)}
+ if(pat.id==='ayse'){
+  G.m.visible=false;fx.gap=blob(G.o,0xd94a62,0,.02,0,G.w*.46,.17,G.d*.5,60);
+  fx.hole=blob(G.o,0x5d1020,0,.17,0,.001,.03,.001,10);
+  const im=new T.Group();cyl(.17,.09,1.1,-.55,steel,im);for(let i=0;i<7;i++){const r=mesh(new T.TorusGeometry(.17-i*.011,.03,8,24),steel,im);r.rotation.x=1.45;r.position.y=-.1-i*.14}cyl(.12,.16,.36,.16,steel,im);
+  im.position.y=2;im.visible=false;G.o.add(im);extra.push(im);fx.imp=im}}
+
+function target(){return st.cam==='R'?wp(R.o).add(V(0,R.h-.15,0)):st.cam==='Lf'?wp(G.o).add(V(0,.35,0)):null}
+/* her adımın görünen etkisi, p 0-1 */
+function effect(p){
+ const k=pat.id+':'+st.tool;
+ if(k==='elif:ortu')fx.seal.scale.set(.3*p,.07*p,.28*p);
+ if(k==='mert:frez'){fx.hole.visible=true;fx.decay.forEach((d,i)=>{const s=Math.max(.001,1-p*(1.02));const b=[[.24,.09,.22],[.13,.08,.12],[.14,.08,.12]][i];d.scale.set(b[0]*s,b[1]*s,b[2]*s);d.visible=p<.98})}
+ if(k==='mert:bond')fx.hole.material.color.copy(lin(0xd8b16a)).lerp(lin(0xffe9a8),p);
+ if(k==='mert:dolgu')fx.fill.scale.set(.29*p+.001,.1*p+.001,.28*p+.001);
+ if(k==='ayse:frez')fx.hole.scale.set(.2*p+.001,.03,.2*p+.001);
+ if(k==='ayse:impl'){fx.imp.visible=true;fx.imp.position.y=1.5-1.35*Math.min(1,p/.8);fx.imp.rotation.y=-p*26}
+ if(k==='ayse:kron'){G.m.visible=true;G.m.material.color.copy(lin(crown));G.m.position.y=1.5*(1-p)}}
+
+/* ---------- panel ekranları ---------- */
+const panel=h=>{$('panel').innerHTML=h;$('panel').scrollTop=0};
+const stars=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+function setTool(t){tool=t;for(const k in tools)tools[k].visible=k===t}
+function menu(){
+ pat=null;st=null;busy=true;setTool(null);reset();buzz(0);cut.visible=false;mouth.visible=true;view='over';ox=oy=0;open=.3;
+ $('name').textContent='Diş kliniği';$('sub').textContent='Bugün 3 hastan var';$('cbar').hidden=true;$('home').hidden=true;$('ring').hidden=$('gauge').hidden=true;$('face').innerHTML='';
+ panel('<h1 style="font-size:32px">Diş hekimi oyunu</h1><div class="list">'+P.map((p,i)=>`<button data-p="${i}">${face(p,60)}<span>${p.name}<small>${p.say}</small></span><em aria-label="${store[p.id]||0} yıldız">${stars(store[p.id]||0)}</em></button>`).join('')+'<button data-cut="1"><svg viewBox="0 0 32 32" fill="none" stroke="#e2566c" stroke-width="2.4">'+TOOLS.ortu[1]+'</svg><span>Dişin içini keşfet<small>Mineden pulpaya 3D kesit</small></span></button></div><p class="note" style="margin:8px 0 0">Eğitim amaçlı bir oyundur, gerçek tedavi bilgisi yerine geçmez.</p>')}
+function begin(i){
+ audio();pat=P[i];step=-1;comfort=100;reset();$('cbar').hidden=$('home').hidden=false;$('name').textContent=pat.name;mood(0);next()}
+function next(){
+ step++;setTool(null);prog=heat=lock=found=0;ox=oy=0;ptr.on=0;$('ring').hidden=$('gauge').hidden=true;
+ if(step>=pat.steps.length){st=null;busy=true;return quiz()}
+ st=pat.steps[step];view=st.cam;$('sub').textContent=`Konfor · Adım ${step+1}/${pat.steps.length}`;
+ if(st.type==='shine')items=fx.front.map(t=>({t,o:t.m,v:1}));
+ if(st.type==='find')fx.seen=new Set();
+ if(st.type==='shade'){busy=true;const o=[['Çok beyaz',0xffffff],['Sıcak fildişi',0xf0e0b8],['Koyu kahve',0xb08f62]];
+  panel(`<h2>${st.t}</h2><p>${st.d}</p><div class="list">`+o.map((x,i)=>`<button data-s="${i}"><span class="sw" style="background:#${x[1].toString(16)}"></span>${x[0]}</button>`).join('')+'</div>');return}
+ busy=false;
+ panel(`<h2>${st.t}</h2><p>${st.d}</p><div id="tray">`+pat.tools.map(t=>`<button data-t="${t}" aria-pressed="false">${ico(t)}${TOOLS[t][0]}</button>`).join('')+'</div>')}
+function done(){
+ busy=true;ptr.on=0;buzz(0);good();$('ring').hidden=$('gauge').hidden=true;setTool(null);mood(4);
+ panel(`<h2>${st.type==='shade'?'Renk uydu':'Tamamlandı'}</h2><p>${st.i}</p><button class="go" data-n="1">Devam</button>`)}
+function quiz(){view='over';open=.36;const q=pat.q;$('sub').textContent='Son soru';
+ panel(`<h2>${q[0]}</h2><div class="list">`+q[1].map((a,i)=>`<button data-q="${i}">${a}</button>`).join('')+'</div>')}
+function finish(ok){
+ const n=(comfort>=85?2:comfort>=50?1:0)+(ok?1:0),s=Math.max(1,n);
+ store[pat.id]=Math.max(store[pat.id]||0,s);try{localStorage.setItem('dis-yildiz',JSON.stringify(store))}catch(e){}
+ const i=P.indexOf(pat),more=i<P.length-1;$('sub').textContent='Tedavi bitti';
+ panel(`<h2>${pat.name.split(',')[0]} iyileşti</h2><p style="font-size:34px;line-height:1;color:#b07a00">${stars(s)}</p><p>${s===3?'Hasta hem rahat etti hem doğru cevabı bildin.':'Üç yıldız için konforu %85 üzerinde tut ve son soruyu doğru cevapla.'} Konfor: %${Math.round(comfort)}</p><div class="chips">${more?`<button class="go on" data-p="${i+1}">Sıradaki hasta</button>`:''}<button data-p="${i}">Tekrar oyna</button><button data-m="1">Ana ekran</button></div>`)}
+function explore(k){
+ pat=null;busy=true;mouth.visible=false;cut.visible=true;view='cut';$('home').hidden=false;$('name').textContent='Dişin içi';$('sub').textContent='Çevirmek için sürükle';$('face').innerHTML='';
+ for(const p in parts){const on=p===k;parts[p].m.emissive.copy(lin(on?0x6b5000:0))}
+ panel(`<h2>${INFO[k][0]}</h2><p>${INFO[k][1]}</p><div class="chips">`+Object.keys(INFO).map(p=>`<button data-x="${p}" class="${p===k?'on':''}" aria-pressed="${p===k}">${INFO[p][0]}</button>`).join('')+'</div>')}
+
+$('panel').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset;audio();
+ if(d.p)begin(+d.p);else if(d.cut){ox=oy=0;explore('mine')}else if(d.x){beep(520,.08);explore(d.x)}else if(d.n)next();else if(d.m)menu();
+ else if(d.t){
+  if(busy)return;
+  if(d.t!==st.tool){bad();mood(-6);say(TOOLS[d.t][0]+' şu an uygun değil. Göreve tekrar bak.');return}
+  setTool(d.t);beep(520,.08);document.querySelectorAll('#tray button').forEach(x=>{const o=x===b;x.classList.toggle('on',o);x.setAttribute('aria-pressed',o)})}
+ else if(d.s){if(d.s==='1'){crown=0xf0e0b8;done()}else{bad();mood(-6);b.classList.add('no');say('Bu renk komşu dişlerin yanında sırıtır.')}}
+ else if(d.q){const ok=+d.q===pat.q[2];ok?good():bad();document.querySelectorAll('[data-q]').forEach((x,i)=>{x.disabled=true;if(i===pat.q[2])x.classList.add('ok');else if(x===b)x.classList.add('no')});
+  $('panel').insertAdjacentHTML('beforeend',`<p style="margin-top:10px">${ok?'Doğru. ':'Doğrusu yeşil olan. '}${pat.q[3]}</p><button class="go" data-f="${ok?1:0}">Sonucu gör</button>`);$('panel').scrollTop=999}
+ else if(d.f)finish(d.f==='1')});
+$('home').onclick=menu;
+$('snd').onclick=()=>{sound=!sound;audio();$('snd').textContent=sound?'Ses açık':'Ses kapalı';$('snd').setAttribute('aria-pressed',sound);if(!sound)buzz(0)};
+
+/* ---------- dokunma ---------- */
+const ray=new T.Raycaster(),cv=gl.domElement;
+const at=e=>{const r=cv.getBoundingClientRect();ptr.x=e.clientX-r.left;ptr.y=e.clientY-r.top};
+const ndc=()=>new T.Vector2(ptr.x/cv.clientWidth*2-1,1-ptr.y/cv.clientHeight*2);
+const near=(p,r)=>{const q=scr(p);return Math.hypot(q[0]-ptr.x,q[1]-ptr.y)<r};
+const hit=()=>{ray.setFromCamera(ndc(),C);const h=ray.intersectObjects(all.filter(t=>t.m.visible&&(!t.up||hinge.visible)).map(t=>t.m))[0];return h&&h.object.userData.t};
+function tapFind(){
+ if(st.gap){if(near(wp(G.o).add(V(0,.3,0)),42)){done();return}if(hit()){say('Burada diş var. Boş yeri arıyoruz.')}return}
+ const list=pat.id==='elif'?fx.dirty:[R],h=hit(),t=list.find(x=>x===h)||(!h&&list.find(x=>near(wp(x.o),34)));
+ if(t){if(fx.seen.has(t))return say('Bunu zaten buldun.');fx.seen.add(t);found++;beep(700+found*90);t.m.material.emissive.copy(lin(0x6b5200));setTimeout(()=>t.m.material.emissive.set(0),900);
+  if(found>=st.n)done();else say(`${found}/${st.n} bulundu`)}
+ else if(h){beep(300,.08);say('Bu diş sağlıklı görünüyor.')}}
+cv.addEventListener('pointerdown',e=>{
+ if(!e.isPrimary)return;at(e);audio();try{cv.setPointerCapture(e.pointerId)}catch(x){}
+ drag=1;ptr.lx=e.clientX;ptr.ly=e.clientY;
+ if(busy)return;
+ if(!tool){if(hit())say('Önce aşağıdan doğru aleti seç.');return}
+ if(st.type==='find'){if(hit()||st.gap){tapFind();drag=st&&!busy&&!hit()?1:0}return}
+ if(st.type==='hold'?near(target(),64):hit()){ptr.on=1;drag=0;if(st.type==='hold'){if(lock<=0)buzz(1,{frez:620,igne:150,impl:110,isik:440}[tool]||220)}else buzz(1,tool==='kazi'?330:240)}});
+cv.addEventListener('pointermove',e=>{if(!e.isPrimary)return;at(e);
+ if(drag){ox=Math.max(-1.1,Math.min(1.1,ox-(e.clientX-ptr.lx)*.007));oy=Math.max(-.5,Math.min(.9,oy+(e.clientY-ptr.ly)*.006));ptr.lx=e.clientX;ptr.ly=e.clientY}
+ if(ptr.on&&st&&st.type!=='hold')rub()});
+function rub(){
+ const shine=st.type==='shine';let left=0;
+ for(const i of items){if(i.v>0){const p=shine?wp(i.t.o).add(V(0,i.t.up?-.4:.4,0)):wp(i.o);
+   if(near(p,shine?36:30)){i.v-=shine?.035:.05;const v=Math.max(0,i.v);
+    if(shine)i.t.m.material.color.copy(lin(pat.tint)).lerp(lin(0xf3dc92),v);else{i.o.scale.set(.1*v+.001,.09*v+.001,.07*v+.001);i.o.visible=v>0}
+    if(i.v<=0)beep(shine?900:760,.07)}}
+  if(i.v>0)left++}
+ const p=1-items.reduce((a,i)=>a+Math.max(0,i.v),0)/items.length;gauge(p,'Temizlenen',0,0);if(!left)done()}
+function up(){drag=0;if(!ptr.on)return;ptr.on=0;buzz(0);if(!st||busy||st.type!=='hold')return;
+ if(st.mode==='zone'){if(prog>=.72&&prog<=.92)done();else if(prog>0)say('Yeşile gelmeden bıraktın, biraz daha.')}
+ if(st.mode==='cont'&&prog<1){prog=0;effect(0.0001);if(pat.id==='elif'||pat.id==='mert')say('Işık kesildi, baştan tut.')}}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+function gauge(p,l,a,b,hot){$('gauge').hidden=false;$('glab').textContent=l;$('gi').style.width=p*100+'%';$('gi').style.background=hot?(p>.7?'#ff5a4f':'#ffd23f'):'#fff';$('gz').style.left=a*100+'%';$('gz').style.width=(b-a)*100+'%'}
+
+/* ---------- döngü ---------- */
+let last=0,time=0;
+function frame(now){
+ const dt=Math.min(.05,(now-last)/1000||0);last=now;time+=dt;
+ camera(dt);C.updateMatrixWorld();
+ if(!pat&&!calm&&view==='over'&&!drag){ox=Math.sin(time*.4)*.35-.25}
+ if(st&&!busy&&st.type==='hold'){
+  const p=scr(target()),r=$('ring');
+  if(ptr.on&&!near(target(),80))up();
+  lock=Math.max(0,lock-dt);
+  if(ptr.on&&lock<=0){
+   if(st.mode==='heat'){heat+=dt*.42;prog+=dt/st.sec;if(heat>=1){heat=1;lock=1.4;ptr.on=0;buzz(0);bad();mood(-12);say('Çok ısındı! Kısa kısa çalış.')}}
+   else prog+=dt/st.sec;
+   if(st.mode==='zone'&&prog>.94){prog=.45;ptr.on=0;buzz(0);bad();mood(-10);say('Fazla kaçtı. Yeşilde bırak.')}
+   effect(Math.min(1,prog))}
+  else heat=Math.max(0,heat-dt*.6);
+  if(tool){r.hidden=false;r.style.transform=`translate(${p[0]}px,${p[1]}px)`;r.style.setProperty('--p',Math.min(1,prog)*100);
+   if(st.mode==='zone')gauge(prog,st.g+': yeşilde bırak',.72,.92);if(st.mode==='heat')gauge(heat,st.g,0,0,1)}
+  if(prog>=1)done()}
+ const spray=tool==='frez'&&ptr.on;
+ for(const q of drops){if(q.l<=0&&spray){q.l=.3+Math.random()*.4;q.d.position.copy(target());q.v.set((Math.random()-.5)*2.4,1.5+Math.random()*1.6,(Math.random()-.5)*2.4)}q.l-=dt;q.d.visible=q.l>0;if(q.l>0){q.v.y-=dt*7;q.d.position.addScaledVector(q.v,dt)}}
+ if(tool){const g=tools[tool];const n=ptr.on||(st&&st.type==='find'&&ptr.x)?ndc():new T.Vector2(.45,-.5);let pos;
+  if(ptr.on&&st.type==='hold'){pos=target();if(tool==='impl')pos=wp(fx.imp).add(V(0,.3,0));if(tool==='kron')pos=wp(G.m).add(V(0,.7,0))}
+  else{ray.setFromCamera(n,C);const h=ptr.on?ray.intersectObjects(all.map(t=>t.m))[0]:0;pos=h?h.point:ray.ray.at(C.position.distanceTo(cur.t)-1.4,V(0,0,0))}
+  if(ptr.on&&(tool==='frez'||tool==='firca'))pos.x+=Math.sin(time*70)*.012;
+  g.position.lerp(pos,calm?1:.45);g.quaternion.copy(C.quaternion);const z=view==='R'||view==='Lf'?.75:1;g.scale.setScalar(z)}
+ lamp.intensity=tool==='isik'&&ptr.on?3:0;if(lamp.intensity)lamp.position.copy(target()).add(V(0,.5,.2));
+ gl.render(S,C);requestAnimationFrame(frame)}
+menu();requestAnimationFrame(frame);
+}
+}
+</script></body></html>
